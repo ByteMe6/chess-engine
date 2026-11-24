@@ -1,0 +1,28 @@
+#include "attacks.hpp"
+#include "fen.hpp"
+#include "position.hpp"
+#include "testUtils.hpp"
+
+void runAttacksTests() {
+    Position pawns;
+    loadFen(pawns, "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");
+    checkTrue("attacks: pawn hits both diagonals",
+              isSquareAttacked(pawns.board, 5, 3, "white") && isSquareAttacked(pawns.board, 5, 5, "white"));
+    checkTrue("attacks: pawn does not hit the square in front", !isSquareAttacked(pawns.board, 5, 4, "white"));
+
+    Position knight;
+    loadFen(knight, "4k3/8/8/8/8/8/8/4K1N1 w - - 0 1");
+    checkTrue("attacks: knight jumps", isSquareAttacked(knight.board, 5, 5, "white"));
+
+    Position rook;
+    loadFen(rook, "4k3/8/8/8/8/8/8/R3K3 w - - 0 1");
+    checkTrue("attacks: rook hits up a clear file", isSquareAttacked(rook.board, 0, 0, "white"));
+
+    Position blocked;
+    loadFen(blocked, "4k3/8/8/8/8/8/P7/R3K3 w - - 0 1");
+    checkTrue("attacks: blocker stops the rook", !isSquareAttacked(blocked.board, 0, 0, "white"));
+
+    Position check;
+    loadFen(check, "4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+    checkTrue("attacks: rook gives check", isInCheck(check.board, "white"));
+}
