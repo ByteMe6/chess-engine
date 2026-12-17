@@ -3,9 +3,34 @@
 #include <array>
 #include <cstdint>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 #include "piece.hpp"
 
 using Bitboard = std::uint64_t;
+
+// Index of the least/most significant set bit. Undefined for 0.
+inline int lsbIndex(Bitboard bits) {
+#if defined(_MSC_VER)
+    unsigned long index;
+    _BitScanForward64(&index, bits);
+    return static_cast<int>(index);
+#else
+    return __builtin_ctzll(bits);
+#endif
+}
+
+inline int msbIndex(Bitboard bits) {
+#if defined(_MSC_VER)
+    unsigned long index;
+    _BitScanReverse64(&index, bits);
+    return static_cast<int>(index);
+#else
+    return 63 - __builtin_clzll(bits);
+#endif
+}
 
 class Board {
 private:

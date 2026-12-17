@@ -10,13 +10,9 @@ int squareOf(std::array<int, 2> coords) {
     return coords[0] * 8 + coords[1];
 }
 
-int ctz(Bitboard bits) {
-    return __builtin_ctzll(bits);
-}
-
 void emitMoves(Bitboard targets, std::array<int, 2> from, std::vector<Move>& possibleMoves) {
     while (targets != 0) {
-        int toSquare = ctz(targets);
+        int toSquare = lsbIndex(targets);
         targets &= targets - 1;
 
         Move move;
@@ -230,7 +226,7 @@ bool hasAnyLegalMove(Position& position, PieceColor side) {
     Bitboard pieces = position.board.occupiedBy(side);
 
     while (pieces != 0) {
-        int square = ctz(pieces);
+        int square = lsbIndex(pieces);
         pieces &= pieces - 1;
 
         std::vector<Move> moves = getPossibleMoves(position, {square / 8, square % 8});

@@ -71,14 +71,6 @@ const AttackTables& tables() {
     return instance;
 }
 
-int ctz(Bitboard bits) {
-    return __builtin_ctzll(bits);
-}
-
-int msb(Bitboard bits) {
-    return 63 - __builtin_clzll(bits);
-}
-
 Bitboard slidingAttacks(int square, Bitboard occupancy, const int* directions, int count) {
     const AttackTables& t = tables();
     Bitboard attacks = 0;
@@ -91,7 +83,7 @@ Bitboard slidingAttacks(int square, Bitboard occupancy, const int* directions, i
         if (blockers == 0) {
             attacks |= ray;
         } else {
-            int blocker = NEGATIVE_RAY[d] ? msb(blockers) : ctz(blockers);
+            int blocker = NEGATIVE_RAY[d] ? msbIndex(blockers) : lsbIndex(blockers);
             attacks |= ray ^ t.rays[d][blocker];
         }
     }

@@ -61,7 +61,7 @@ std::array<int, 2> Board::findKing(PieceColor color) const {
     Bitboard kings = piecesOf(color, FigureName::King);
     if (kings == 0) return {-1, -1}; // no king on the board
 
-    int square = __builtin_ctzll(kings);
+    int square = lsbIndex(kings);
     return {square / 8, square % 8};
 }
 
