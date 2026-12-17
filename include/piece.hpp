@@ -6,6 +6,6 @@ struct Piece {
     FigureName name;
     PieceColor color;
 
-    Piece() : name(FigureName::Empty), color(" ") {}
-    Piece(FigureName name, PieceColor color) : name(name), color(color) {}
+    constexpr Piece() : name(FigureName::Empty), color(PieceColor::None) {}
+    constexpr Piece(FigureName name, PieceColor color) : name(name), color(color) {}
 };

@@ -63,7 +63,7 @@ void Game::doAMove(const Move& move) {
         && (currentPosition.board.at(toRow, toCol).name != FigureName::Empty || move.isEnPassant);
 
     if (move.isEnPassant) {
-        currentPosition.board.at(fromRow, toCol) = Piece();
+        currentPosition.board.setPiece(fromRow, toCol, Piece());
     }
 
     if (move.isCastling) {
@@ -71,13 +71,13 @@ void Game::doAMove(const Move& move) {
         int kingTarget = rookCol > fromCol ? 6 : 2;
         int rookTarget = rookCol > fromCol ? 5 : 3;
 
-        currentPosition.board.at(fromRow, fromCol) = Piece();
-        currentPosition.board.at(move.castlingRookFrom[0], move.castlingRookFrom[1]) = Piece();
-        currentPosition.board.at(fromRow, kingTarget) = Piece(FigureName::King, piece.color);
-        currentPosition.board.at(fromRow, rookTarget) = Piece(FigureName::Rook, piece.color);
+        currentPosition.board.setPiece(fromRow, fromCol, Piece());
+        currentPosition.board.setPiece(move.castlingRookFrom[0], move.castlingRookFrom[1], Piece());
+        currentPosition.board.setPiece(fromRow, kingTarget, Piece(FigureName::King, piece.color));
+        currentPosition.board.setPiece(fromRow, rookTarget, Piece(FigureName::Rook, piece.color));
     } else {
-        currentPosition.board.at(fromRow, fromCol) = Piece();
-        currentPosition.board.at(toRow, toCol) = piece;
+        currentPosition.board.setPiece(fromRow, fromCol, Piece());
+        currentPosition.board.setPiece(toRow, toCol, piece);
     }
 
     currentPosition.enPassant = {-1, -1};
@@ -89,7 +89,7 @@ void Game::doAMove(const Move& move) {
         std::string keptRights = "";
         for (int i = 0; i < (int)currentPosition.castleRights.size(); i++) {
             bool isWhiteRight = std::isupper(currentPosition.castleRights[i]) != 0;
-            if ((piece.color == "white") != isWhiteRight) keptRights += currentPosition.castleRights[i];
+            if ((piece.color == PieceColor::White) != isWhiteRight) keptRights += currentPosition.castleRights[i];
         }
         currentPosition.castleRights = keptRights;
     }
@@ -99,9 +99,9 @@ void Game::doAMove(const Move& move) {
     currentPosition.halfmoveClock = piece.name == FigureName::Pawn || isCapture
         ? 0
         : currentPosition.halfmoveClock + 1;
-    if (piece.color == "black") currentPosition.fullmoveNumber++;
+    if (piece.color == PieceColor::Black) currentPosition.fullmoveNumber++;
 
-    currentPosition.currColor = currentPosition.currColor == "white" ? "black" : "white";
+    currentPosition.currColor = currentPosition.currColor == PieceColor::White ? PieceColor::Black : PieceColor::White;
 
     if (piece.name == FigureName::Pawn && (toRow == 0 || toRow == 7)) {
         promotionPending = {toRow, toCol};
@@ -120,7 +120,7 @@ void Game::promote(FigureName name) {
     }
 
     PieceColor color = currentPosition.board.at(promotionPending[0], promotionPending[1]).color;
-    currentPosition.board.at(promotionPending[0], promotionPending[1]) = Piece(name, color);
+    currentPosition.board.setPiece(promotionPending[0], promotionPending[1], Piece(name, color));
     promotionPending = {-1, -1};
 
     positionHistory.push_back(toFen(false));

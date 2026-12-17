@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string>
+#include <cstdint>
 
 enum class FigureName : char {
     King = 'K',
@@ -12,4 +12,12 @@ enum class FigureName : char {
     Empty = ' '
 };
 
-using PieceColor = std::string; // "white" | "black" | " "
+enum class PieceColor : std::uint8_t {
+    White,
+    Black,
+    None
+};
+
+constexpr PieceColor oppositeColor(PieceColor color) {
+    return color == PieceColor::White ? PieceColor::Black : PieceColor::White;
+}

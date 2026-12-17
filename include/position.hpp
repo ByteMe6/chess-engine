@@ -8,7 +8,7 @@
 class Position {
 public:
     Board board;
-    PieceColor currColor = "white";
+    PieceColor currColor = PieceColor::White;
     std::string castleRights = "HAha";
     std::array<int, 2> enPassant = {-1, -1};
     int halfmoveClock = 0;

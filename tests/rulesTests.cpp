@@ -8,7 +8,7 @@ void runRulesTests() {
 
     Game b5("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1");
     b5.makeMove("a1", "a8");
-    checkTrue("mate: back rank mate ends the game", b5.isGameOver() && b5.isMate("black"));
+    checkTrue("mate: back rank mate ends the game", b5.isGameOver() && b5.isMate(PieceColor::Black));
 
     Game b6("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
     checkTrue("mate: fool's mate detected on load", b6.isGameOver());
@@ -17,7 +17,7 @@ void runRulesTests() {
     check("mate: moves blocked after game over", b6.toFen(), foolsMate);
 
     Game b7("k7/2Q5/8/8/8/8/8/1K6 b - - 0 1");
-    checkTrue("stalemate: detected on load", b7.isGameOver() && b7.isStalemate("black"));
+    checkTrue("stalemate: detected on load", b7.isGameOver() && b7.isStalemate(PieceColor::Black));
 
     Game b15("8/8/8/4k3/8/8/8/R3K3 w - - 99 80");
     b15.makeMove("a1", "b1");

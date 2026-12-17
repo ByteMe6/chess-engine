@@ -8,8 +8,8 @@
 
 void runBoardOutTests() {
     Board board;
-    board.at(7, 4) = Piece(FigureName::King, "white");
-    board.at(0, 4) = Piece(FigureName::King, "black");
+    board.setPiece(7, 4, Piece(FigureName::King, PieceColor::White));
+    board.setPiece(0, 4, Piece(FigureName::King, PieceColor::Black));
 
     std::ostringstream captured;
     std::streambuf* oldBuffer = std::cout.rdbuf(captured.rdbuf());

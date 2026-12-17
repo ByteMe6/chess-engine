@@ -10,7 +10,7 @@ void printBoard(const Board& board) {
         std::string line = std::to_string(8 - row) + " ";
         for (int col = 0; col < 8; col++) {
             const Piece& piece = board.at(row, col);
-            char symbol = piece.color == "white"
+            char symbol = piece.color == PieceColor::White
                 ? (char)std::toupper((char)piece.name)
                 : (char)std::tolower((char)piece.name);
             line += symbol;

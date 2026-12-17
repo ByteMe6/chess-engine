@@ -11,7 +11,7 @@
 void loadFen(Position& position, const std::string& fen) {
     for (int emptyRow = 0; emptyRow < 8; emptyRow++) {
         for (int emptyCol = 0; emptyCol < 8; emptyCol++) {
-            position.board.at(emptyRow, emptyCol) = Piece();
+            position.board.setPiece(emptyRow, emptyCol, Piece());
         }
     }
 
@@ -47,22 +47,22 @@ void loadFen(Position& position, const std::string& fen) {
                 throw std::invalid_argument("Invalid FEN symbol: " + std::string(1, symbol));
             }
 
-            PieceColor color = std::isupper(symbol) ? "white" : "black";
-            position.board.at(row, col) = Piece((FigureName)name, color);
+            PieceColor color = std::isupper(symbol) ? PieceColor::White : PieceColor::Black;
+            position.board.setPiece(row, col, Piece((FigureName)name, color));
             col++;
         }
     }
 
-    position.currColor = fields.size() > 1 && fields[1] == "b" ? "black" : "white";
+    position.currColor = fields.size() > 1 && fields[1] == "b" ? PieceColor::Black : PieceColor::White;
 
     position.castleRights = "";
     if (fields.size() > 2 && fields[2] != "-") {
         for (int i = 0; i < (int)fields[2].size(); i++) {
             char right = fields[2][i];
             char upper = (char)std::toupper(right);
-            PieceColor rightColor = std::isupper(right) ? "white" : "black";
-            int rightRow = rightColor == "white" ? 7 : 0;
-            char base = rightColor == "white" ? 'A' : 'a';
+            PieceColor rightColor = std::isupper(right) ? PieceColor::White : PieceColor::Black;
+            int rightRow = rightColor == PieceColor::White ? 7 : 0;
+            char base = rightColor == PieceColor::White ? 'A' : 'a';
             std::array<int, 2> king = position.board.findKing(rightColor);
 
             if (king[0] != rightRow) continue;
@@ -133,7 +133,7 @@ std::string toFen(const Position& position, bool withCounters) {
             }
 
             char letter = (char)piece.name;
-            fen += piece.color == "white" ? (char)std::toupper(letter) : (char)std::tolower(letter);
+            fen += piece.color == PieceColor::White ? (char)std::toupper(letter) : (char)std::tolower(letter);
         }
 
         if (emptyCount > 0) fen += std::to_string(emptyCount);
@@ -143,7 +143,7 @@ std::string toFen(const Position& position, bool withCounters) {
     std::string rights = "";
     for (int i = 0; i < (int)position.castleRights.size(); i++) {
         char right = position.castleRights[i];
-        PieceColor rightColor = std::isupper(right) ? "white" : "black";
+        PieceColor rightColor = std::isupper(right) ? PieceColor::White : PieceColor::Black;
         std::array<int, 2> king = position.board.findKing(rightColor);
 
         if (king[1] == 4) {
@@ -156,7 +156,7 @@ std::string toFen(const Position& position, bool withCounters) {
         rights += right;
     }
 
-    fen += position.currColor == "white" ? " w" : " b";
+    fen += position.currColor == PieceColor::White ? " w" : " b";
     fen += rights == "" ? " -" : " " + rights;
     fen += position.enPassant[0] == -1 ? " -" : " " + translateToNotation(position.enPassant);
 

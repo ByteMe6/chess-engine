@@ -6,6 +6,7 @@ void runFenTests();
 void runMoveGeneratorTests();
 void runMovesTests();
 void runNotationTests();
+void runPerftTests();
 void runRulesTests();
 
 int failedCount = 0;
@@ -17,6 +18,7 @@ int main() {
     runMoveGeneratorTests();
     runMovesTests();
     runNotationTests();
+    runPerftTests();
     runRulesTests();
 
     if (failedCount == 0) {

@@ -6,46 +6,23 @@
 
 namespace {
 
-// for queen, rook and bishop we walk in each direction until we can't
-void addSlidingMoves(
-    const Position& position,
-    std::array<int, 2> from,
-    const Piece& piece,
-    const std::vector<std::array<int, 2>>& directions,
-    std::vector<Move>& possibleMoves) {
-    int row = from[0];
-    int col = from[1];
+int squareOf(std::array<int, 2> coords) {
+    return coords[0] * 8 + coords[1];
+}
 
-    for (const auto& direction : directions) {
-        int rowStep = direction[0];
-        int colStep = direction[1];
-        int newRow = row + rowStep;
-        int newCol = col + colStep;
+int ctz(Bitboard bits) {
+    return __builtin_ctzll(bits);
+}
 
-        while (position.board.isInsideBoard(newRow, newCol)) {
-            const Piece& targetPiece = position.board.at(newRow, newCol);
+void emitMoves(Bitboard targets, std::array<int, 2> from, std::vector<Move>& possibleMoves) {
+    while (targets != 0) {
+        int toSquare = ctz(targets);
+        targets &= targets - 1;
 
-            if (targetPiece.name == FigureName::Empty) {
-                // empty square - can move here, keep going
-                Move move;
-                move.from = from;
-                move.to = {newRow, newCol};
-                possibleMoves.push_back(move);
-            } else if (targetPiece.color != piece.color) {
-                // enemy piece - can capture, but can't go further
-                Move move;
-                move.from = from;
-                move.to = {newRow, newCol};
-                possibleMoves.push_back(move);
-                break;
-            } else {
-                // our piece - blocked
-                break;
-            }
-
-            newRow += rowStep;
-            newCol += colStep;
-        }
+        Move move;
+        move.from = from;
+        move.to = {toSquare / 8, toSquare % 8};
+        possibleMoves.push_back(move);
     }
 }
 
@@ -82,16 +59,15 @@ void addCastlingMoves(
     std::array<int, 2> from,
     const Piece& piece,
     std::vector<Move>& possibleMoves) {
-    int row = piece.color == "white" ? 7 : 0;
-    PieceColor enemyColor = piece.color == "white" ? "black" : "white";
+    int row = piece.color == PieceColor::White ? 7 : 0;
+    PieceColor enemyColor = oppositeColor(piece.color);
     int kingCol = from[1];
-    char base = piece.color == "white" ? 'A' : 'a';
+    char base = piece.color == PieceColor::White ? 'A' : 'a';
 
     if (from[0] != row) return;
     if (isSquareAttacked(position.board, row, kingCol, enemyColor)) return;
 
-    for (int i = 0; i < (int)position.castleRights.size(); i++) {
-        char right = position.castleRights[i];
+    for (char right : position.castleRights) {
         if (right < base || right > (char)(base + 7)) continue;
 
         int rookCol = right - base;
@@ -128,26 +104,17 @@ std::vector<Move> getPossibleMoves(const Position& position, std::array<int, 2> 
     const Piece piece = position.board.at(row, col);
     std::vector<Move> possibleMoves;
 
+    if (piece.name == FigureName::Empty) return possibleMoves;
+
+    const Board& board = position.board;
+    Bitboard own = board.occupiedBy(piece.color);
+    Bitboard occupancy = board.occupied();
+    Bitboard enemy = occupancy & ~own;
+    int fromSquare = squareOf(from);
+
     switch (piece.name) {
         case FigureName::King: {
-            for (int rowStep = -1; rowStep <= 1; rowStep++) {
-                for (int colStep = -1; colStep <= 1; colStep++) {
-                    if (rowStep == 0 && colStep == 0) continue; // skip own square
-
-                    int newRow = row + rowStep;
-                    int newCol = col + colStep;
-
-                    if (!position.board.isInsideBoard(newRow, newCol)) continue;
-
-                    const Piece& targetPiece = position.board.at(newRow, newCol);
-                    if (targetPiece.color != piece.color) {
-                        Move move;
-                        move.from = from;
-                        move.to = {newRow, newCol};
-                        possibleMoves.push_back(move);
-                    }
-                }
-            }
+            emitMoves(kingAttacks(fromSquare) & ~own, from, possibleMoves);
 
             if (withCastling) {
                 addCastlingMoves(position, from, piece, possibleMoves);
@@ -156,60 +123,32 @@ std::vector<Move> getPossibleMoves(const Position& position, std::array<int, 2> 
         }
 
         case FigureName::Queen: {
-            std::vector<std::array<int, 2>> directions = {
-                {-1, 0}, {1, 0}, {0, -1}, {0, 1}, // vertical + horizontal
-                {-1, -1}, {-1, 1}, {1, -1}, {1, 1}// diagonals
-            };
-            addSlidingMoves(position, from, piece, directions, possibleMoves);
+            emitMoves(queenAttacks(fromSquare, occupancy) & ~own, from, possibleMoves);
             break;
         }
 
         case FigureName::Rook: {
-            std::vector<std::array<int, 2>> directions = {
-                {-1, 0}, {1, 0}, {0, -1}, {0, 1}
-            };
-            addSlidingMoves(position, from, piece, directions, possibleMoves);
+            emitMoves(rookAttacks(fromSquare, occupancy) & ~own, from, possibleMoves);
             break;
         }
 
         case FigureName::Bishop: {
-            std::vector<std::array<int, 2>> directions = {
-                {-1, -1}, {-1, 1}, {1, -1}, {1, 1}
-            };
-            addSlidingMoves(position, from, piece, directions, possibleMoves);
+            emitMoves(bishopAttacks(fromSquare, occupancy) & ~own, from, possibleMoves);
             break;
         }
 
         case FigureName::Knight: {
-            std::vector<std::array<int, 2>> jumps = {
-                {-2, -1}, {-2, 1}, {2, -1}, {2, 1},
-                {-1, -2}, {-1, 2}, {1, -2}, {1, 2}
-            };
-
-            for (const auto& jump : jumps) {
-                int newRow = row + jump[0];
-                int newCol = col + jump[1];
-
-                if (!position.board.isInsideBoard(newRow, newCol)) continue;
-
-                const Piece& targetPiece = position.board.at(newRow, newCol);
-                if (targetPiece.color != piece.color) {
-                    Move move;
-                    move.from = from;
-                    move.to = {newRow, newCol};
-                    possibleMoves.push_back(move);
-                }
-            }
+            emitMoves(knightAttacks(fromSquare) & ~own, from, possibleMoves);
             break;
         }
 
         case FigureName::Pawn: {
-            int direction = piece.color == "white" ? -1 : 1;
-            int startRow = piece.color == "white" ? 6 : 1;
+            int direction = piece.color == PieceColor::White ? -1 : 1;
+            int startRow = piece.color == PieceColor::White ? 6 : 1;
 
             int oneForward = row + direction;
-            if (position.board.isInsideBoard(oneForward, col)
-                && position.board.at(oneForward, col).name == FigureName::Empty) {
+            if (board.isInsideBoard(oneForward, col)
+                && board.at(oneForward, col).name == FigureName::Empty) {
                 Move move;
                 move.from = from;
                 move.to = {oneForward, col};
@@ -217,7 +156,7 @@ std::vector<Move> getPossibleMoves(const Position& position, std::array<int, 2> 
 
                 // 2 squares forward (only from start row, both squares empty)
                 int twoForward = row + direction * 2;
-                if (row == startRow && position.board.at(twoForward, col).name == FigureName::Empty) {
+                if (row == startRow && board.at(twoForward, col).name == FigureName::Empty) {
                     Move doubleMove;
                     doubleMove.from = from;
                     doubleMove.to = {twoForward, col};
@@ -225,26 +164,19 @@ std::vector<Move> getPossibleMoves(const Position& position, std::array<int, 2> 
                 }
             }
 
-            // diagonal captures (only if enemy piece is there)
-            for (int colStep : {-1, 1}) {
-                int newRow = row + direction;
-                int newCol = col + colStep;
+            // diagonal captures
+            emitMoves(pawnAttacks(fromSquare, piece.color) & enemy, from, possibleMoves);
 
-                if (!position.board.isInsideBoard(newRow, newCol)) continue;
-
-                const Piece& targetPiece = position.board.at(newRow, newCol);
-                if (targetPiece.name != FigureName::Empty && targetPiece.color != piece.color) {
-                    Move move;
-                    move.from = from;
-                    move.to = {newRow, newCol};
-                    possibleMoves.push_back(move);
-                } else if (targetPiece.name == FigureName::Empty
-                           && newRow == position.enPassant[0] && newCol == position.enPassant[1]) {
-                    const Piece& jumpedPawn = position.board.at(row, newCol);
+            // en passant
+            if (position.enPassant[0] != -1) {
+                int epSquare = position.enPassant[0] * 8 + position.enPassant[1];
+                if ((pawnAttacks(fromSquare, piece.color) & (Bitboard(1) << epSquare)) != 0
+                    && board.at(position.enPassant[0], position.enPassant[1]).name == FigureName::Empty) {
+                    const Piece& jumpedPawn = board.at(row, position.enPassant[1]);
                     if (jumpedPawn.name == FigureName::Pawn && jumpedPawn.color != piece.color) {
                         Move move;
                         move.from = from;
-                        move.to = {newRow, newCol};
+                        move.to = position.enPassant;
                         move.isEnPassant = true;
                         possibleMoves.push_back(move);
                     }
@@ -279,34 +211,34 @@ bool wouldBeInCheck(Position& position, const Move& move) {
 
     if (move.isEnPassant) {
         enPassantCaptured = board.at(fromRow, toCol);
-        board.at(fromRow, toCol) = Piece();
+        board.setPiece(fromRow, toCol, Piece());
     }
 
-    board.at(fromRow, fromCol) = Piece();
-    board.at(toRow, toCol) = moving;
+    board.setPiece(fromRow, fromCol, Piece());
+    board.setPiece(toRow, toCol, moving);
 
     bool inCheck = isInCheck(board, moving.color);
 
-    board.at(toRow, toCol) = captured;
-    if (move.isEnPassant) board.at(fromRow, toCol) = enPassantCaptured;
-    board.at(fromRow, fromCol) = moving;
+    board.setPiece(toRow, toCol, captured);
+    if (move.isEnPassant) board.setPiece(fromRow, toCol, enPassantCaptured);
+    board.setPiece(fromRow, fromCol, moving);
 
     return inCheck;
 }
 
 bool hasAnyLegalMove(Position& position, PieceColor side) {
-    for (int row = 0; row < 8; row++) {
-        for (int col = 0; col < 8; col++) {
-            const Piece& piece = position.board.at(row, col);
-            if (piece.color != side) continue;
+    Bitboard pieces = position.board.occupiedBy(side);
 
-            std::vector<Move> moves = getPossibleMoves(position, {row, col});
-            for (const auto& move : moves) {
-                // castling is only generated when the path is already safe
-                if (move.isCastling) return true;
-                if (!wouldBeInCheck(position, move)) {
-                    return true;
-                }
+    while (pieces != 0) {
+        int square = ctz(pieces);
+        pieces &= pieces - 1;
+
+        std::vector<Move> moves = getPossibleMoves(position, {square / 8, square % 8});
+        for (const auto& move : moves) {
+            // castling is only generated when the path is already safe
+            if (move.isCastling) return true;
+            if (!wouldBeInCheck(position, move)) {
+                return true;
             }
         }
     }

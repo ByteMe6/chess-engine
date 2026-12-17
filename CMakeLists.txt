@@ -50,6 +50,7 @@ if (CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         tests/moveGeneratorTests.cpp
         tests/movesTests.cpp
         tests/notationTests.cpp
+        tests/perftTests.cpp
         tests/rulesTests.cpp)
     target_link_libraries(chess-tests PRIVATE boardOut)
     add_test(NAME tests COMMAND chess-tests)
